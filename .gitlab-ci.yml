@@ -1,0 +1,61 @@
+stages:
+  - pull-db
+  - fetch
+  - opslevel
+  - tickets
+  - notify
+  - push-db
+
+variables:
+  VULNCTL_IMAGE: ${CI_REGISTRY_IMAGE}/vulnctl:latest
+  DB_PATH: $CI_PROJECT_DIR/findings.db
+  GITLAB_DB_PACKAGE: sysdig-findings
+  GITLAB_DB_FILE: findings.db
+
+.vulnctl:
+  image: ${VULNCTL_IMAGE}
+  artifacts:
+    when: always
+    paths:
+      - findings.db
+    expire_in: 1 day
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+pull-db:
+  extends: .vulnctl
+  stage: pull-db
+  script: vulnctl pull-db
+
+fetch:
+  extends: .vulnctl
+  stage: fetch
+  needs: [pull-db]
+  script: vulnctl fetch
+
+opslevel:
+  extends: .vulnctl
+  stage: opslevel
+  needs: [fetch]
+  script: vulnctl opslevel
+  allow_failure: true
+
+tickets:
+  extends: .vulnctl
+  stage: tickets
+  needs: [opslevel]
+  script: vulnctl tickets
+
+notify:
+  extends: .vulnctl
+  stage: notify
+  needs: [tickets]
+  script: vulnctl notify
+
+push-db:
+  extends: .vulnctl
+  stage: push-db
+  needs: [notify]
+  when: always
+  script: vulnctl push-db

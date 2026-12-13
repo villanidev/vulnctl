@@ -1,0 +1,12 @@
+# Build da imagem nativa do vulnctl (usado pelo CI do GitLab)
+#
+#   ./mvnw package -Dnative -Dquarkus.native.container-build=true -DskipTests
+#   docker build -f Dockerfile.native -t ${CI_REGISTRY_IMAGE}/vulnctl:latest .
+#   docker push ${CI_REGISTRY_IMAGE}/vulnctl:latest
+
+FROM registry.access.redhat.com/ubi10/ubi-minimal:latest
+
+COPY target/*-runner /usr/local/bin/vulnctl
+RUN chmod +x /usr/local/bin/vulnctl
+
+ENTRYPOINT ["/usr/local/bin/vulnctl"]
